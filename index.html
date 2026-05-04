@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heavy Metal Run: Tribute</title>
+    <style>
+        body {
+            background-color: #111;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #d32f2f;
+            text-transform: uppercase;
+            text-shadow: 2px 2px #000;
+        }
+
+        #game-board {
+            width: 400px;
+            height: 500px;
+            background-color: #222;
+            border: 4px solid #d32f2f;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(211, 47, 47, 0.5);
+        }
+
+        #player {
+            width: 40px;
+            height: 40px;
+            font-size: 30px;
+            position: absolute;
+            bottom: 10px;
+            left: 180px;
+            text-align: center;
+            line-height: 40px;
+            /* Se hai un'immagine di Eddie, puoi usare:
+               background-image: url('eddie.png');
+               background-size: cover; */
+        }
+
+        .item {
+            width: 30px;
+            height: 30px;
+            font-size: 24px;
+            position: absolute;
+            top: -30px;
+            text-align: center;
+        }
+
+        #ui {
+            margin-top: 15px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #start-btn {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        #start-btn:hover {
+            background-color: #ff3333;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Heavy Metal Catcher</h1>
+    <p>Usa le <b>Frecce Destra/Sinistra</b> per muoverti. Prendi le chitarre 🎸 ed evita i teschi 💀!</p>
+
+    <div id="game-board">
+        <div id="player">🤘</div>
+    </div>
+
+    <div id="ui">
+        Punteggio: <span id="score">0</span>
+    </div>
+
+    <button id="start-btn">Inizia a suonare!</button>
+
+    <script>
+        const board = document.getElementById('game-board');
+        const player = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const startBtn = document.getElementById('start-btn');
+
+        let playerX = 180;
+        let score = 0;
+        let gameInterval;
+        let spawnerInterval;
+        let isPlaying = false;
+        let items = [];
+
+        // Movimento del giocatore
+        document.addEventListener('keydown', (e) => {
+            if (!isPlaying) return;
+            const speed = 25;
+            if (e.key === 'ArrowLeft' && playerX > 0) {
+                playerX -= speed;
+            } else if (e.key === 'ArrowRight' && playerX < 360) {
+                playerX += speed;
+            }
+            player.style.left = playerX + 'px';
+        });
+
+        function spawnItem() {
+            const item = document.createElement('div');
+            item.classList.add('item');
+            
+            // 80% possibilità chitarra (buono), 20% teschio (cattivo)
+            const isGood = Math.random() > 0.2;
+            item.innerText = isGood ? '🎸' : '💀';
+            item.dataset.type = isGood ? 'good' : 'bad';
+            
+            item.style.left = Math.floor(Math.random() * 360) + 'px';
+            item.style.top = '-30px';
+            
+            board.appendChild(item);
+            items.push({ element: item, y: -30 });
+        }
+
+        function updateGame() {
+            for (let i = 0; i < items.length; i++) {
+                let currentItem = items[i];
+                currentItem.y += 5; // Velocità di caduta
+                currentItem.element.style.top = currentItem.y + 'px';
+
+                // Controllo collisione
+                if (currentItem.y > 430 && currentItem.y < 470) {
+                    let itemX = parseInt(currentItem.element.style.left);
+                    if (Math.abs(itemX - playerX) < 35) {
+                        // Preso!
+                        if (currentItem.element.dataset.type === 'good') {
+                            score += 10;
+                            scoreDisplay.innerText = score;
+                            currentItem.element.remove();
+                            items.splice(i, 1);
+                            i--;
+                            continue;
+                        } else {
+                            // Preso il teschio - Game Over
+                            gameOver();
+                            return;
+                        }
+                    }
+                }
+
+                // Rimuovi oggetti usciti dallo schermo
+                if (currentItem.y > 500) {
+                    currentItem.element.remove();
+                    items.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        function startGame() {
+            if (isPlaying) return;
+            isPlaying = true;
+            score = 0;
+            scoreDisplay.innerText = score;
+            playerX = 180;
+            player.style.left = playerX + 'px';
+            
+            // Pulisci il campo
+            items.forEach(item => item.element.remove());
+            items = [];
+
+            startBtn.style.display = 'none';
+
+            gameInterval = setInterval(updateGame, 30);
+            spawnerInterval = setInterval(spawnItem, 800);
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+            clearInterval(spawnerInterval);
+            alert("GAME OVER! Gli amplificatori sono esplosi! Punteggio finale: " + score);
+            startBtn.style.display = 'block';
+            startBtn.innerText = "Riprova!";
+        }
+
+        startBtn.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
